@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Candidate Report Dashboard</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" />
+
+  <!-- Alpine.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <!-- HTMX -->
+  <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+
+  <style>
+    body {
+      background: #1a56db;
+      min-height: 100vh;
+      padding: 40px 0;
+    }
+    .card {
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .form-label {
+      font-weight: 600;
+      color: #495057;
+    }
+    .btn-primary {
+      background: #1a56db;
+      border: none;
+      padding: 12px 30px;
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      background: #1e429f;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(26, 86, 219, 0.4);
+    }
+    .file-upload-wrapper {
+      position: relative;
+      overflow: hidden;
+      display: inline-block;
+      width: 100%;
+    }
+    .file-upload-input {
+      position: absolute;
+      font-size: 100px;
+      opacity: 0;
+      right: 0;
+      top: 0;
+    }
+    .file-upload-label {
+      display: block;
+      padding: 12px 20px;
+      background: #f8f9fa;
+      border: 2px dashed #dee2e6;
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .file-upload-label:hover {
+      background: #e9ecef;
+      border-color: #1a56db;
+    }
+    .file-upload-label.has-file {
+      background: #d4edda;
+      border-color: #28a745;
+    }
+    .divider {
+      text-align: center;
+      margin: 30px 0;
+      position: relative;
+    }
+    .divider::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: #dee2e6;
+    }
+    .divider span {
+      background: white;
+      padding: 0 20px;
+      position: relative;
+      color: #6c757d;
+      font-weight: 600;
+    }
+    .loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+    .loading-content {
+      text-align: center;
+      color: white;
+    }
+    .spinner-border {
+      width: 4rem;
+      height: 4rem;
+      border-width: 0.4rem;
+    }
+    .report-dashboard {
+      animation: fadeIn 0.5s;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .disabled-field {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+    .info-card {
+      border-left: 4px solid #1a56db;
+      background: #f8f9fa;
+      padding: 15px;
+      margin-bottom: 15px;
+      border-radius: 8px;
+    }
+    .info-card h6 {
+      color: #1a56db;
+      font-weight: 700;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+    .info-card p {
+      margin-bottom: 0;
+      color: #495057;
+      font-size: 0.95rem;
+    }
+    .verification-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-left: 10px;
+    }
+    .verification-badge.verified {
+      background: #d4edda;
+      color: #155724;
+    }
+    .verification-badge.not-verified {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    .score-circle {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1a56db 0%, #1e429f 100%);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: bold;
+      margin: 0 auto;
+      box-shadow: 0 5px 15px rgba(26, 86, 219, 0.3);
+    }
+    .score-circle small {
+      font-size: 0.75rem;
+      font-weight: normal;
+    }
+    .eligibility-badge {
+      display: inline-block;
+      padding: 10px 30px;
+      border-radius: 25px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-top: 15px;
+    }
+    .eligibility-badge.eligible {
+      background: #d4edda;
+      color: #155724;
+      border: 2px solid #28a745;
+    }
+    .eligibility-badge.not-eligible {
+      background: #f8d7da;
+      color: #721c24;
+      border: 2px solid #dc3545;
+    }
+    .section-header {
+      background: linear-gradient(135deg, #1a56db 0%, #1e429f 100%);
+      color: white;
+      padding: 15px 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-weight: 700;
+    }
+    .remarks-box {
+      background: #fff3cd;
+      border: 1px solid #ffc107;
+      border-radius: 8px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+    .remarks-box h5 {
+      color: #856404;
+      font-weight: 700;
+      margin-bottom: 15px;
+    }
+    .remarks-box p {
+      color: #856404;
+      line-height: 1.8;
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container" x-data="dashboardApp()">
+    
+    <!-- Form Section -->
+    <div x-show="!showReport" class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="card">
+          <div class="card-body p-5">
+            <h2 class="text-center mb-4">
+              <i class="bi bi-file-earmark-text me-2"></i>
+              Candidate Report Generator
+            </h2>
+
+            <form id="mainForm" @submit.prevent="submitForm()">
+
+              <!-- Role Dropdown -->
+              <div class="mb-4">
+                <label for="role" class="form-label">
+                  <i class="bi bi-briefcase me-2"></i>Select Role
+                </label>
+                <select class="form-select form-select-lg"
+                        id="role"
+                        name="role"
+                        required
+                        x-model="selectedRole"
+                        @change="handleRoleChange()">
+                  <option value="">Choose a role...</option>
+                  <option value="AI Engineer">AI Engineer</option>
+                </select>
+              </div>
+
+              <!-- JD Upload -->
+              <div class="mb-4">
+                <label class="form-label">
+                  <i class="bi bi-file-pdf me-2"></i>Upload Job Description (PDF)
+                </label>
+                <div class="file-upload-wrapper">
+                  <label class="file-upload-label" :class="{'has-file': fileName}" for="jdFile">
+                    <i class="bi bi-cloud-upload fs-4 d-block mb-2"></i>
+                    <span x-text="fileName || 'Click to upload or drag and drop'"></span>
+                    <small class="d-block text-muted mt-1" x-show="!fileName">PDF files only</small>
+                  </label>
+                  <input type="file"
+                         class="file-upload-input"
+                         id="jdFile"
+                         name="jd_file"
+                         accept=".pdf"
+                         required
+                         @change="handleFileUpload($event)">
+                </div>
+              </div>
+
+              <div class="divider"><span>GENERATE REPORT</span></div>
+
+              <!-- Candidate Dropdown -->
+              <div class="mb-4" :class="{'disabled-field': !fieldsEnabled}">
+                <label for="candidate" class="form-label">
+                  <i class="bi bi-person me-2"></i>Choose Candidate
+                </label>
+                <select class="form-select form-select-lg"
+                        id="candidate"
+                        name="candidate"
+                        x-model="selectedCandidate"
+                        @change="if(selectedCandidate) allCandidates = false"
+                        :disabled="!fieldsEnabled">
+                  <option value="">Select a candidate...</option>
+                  <template x-for="candidate in candidates" :key="candidate.A_ReferenceNo">
+                    <option :value="candidate.A_ReferenceNo" x-text="`${candidate.Name} (${candidate.A_ReferenceNo})`"></option>
+                  </template>
+                </select>
+              </div>
+
+              <div class="text-center mb-4" x-show="selectedCandidate && !allCandidates">
+                <button type="submit" class="btn btn-primary btn-lg" :disabled="isProcessing">
+                  <i class="bi bi-play-circle me-2"></i> Generate Report
+                </button>
+              </div>
+
+              <div class="divider" :class="{'disabled-field': !fieldsEnabled}">
+                <span>OR</span>
+              </div>
+
+              <div class="mb-4 text-center" :class="{'disabled-field': !fieldsEnabled}">
+                <button type="button"
+                        class="btn btn-lg btn-outline-primary w-100"
+                        :class="{'active': allCandidates}"
+                        @click="toggleAllCandidates()"
+                        :disabled="!fieldsEnabled">
+                  <i class="bi bi-people-fill me-2"></i>
+                  Generate Report for All Candidates
+                  <br />
+                  <small class="text-muted">This may take some time</small>
+                </button>
+              </div>
+
+              <div class="text-center mt-4" x-show="allCandidates">
+                <button type="submit" class="btn btn-primary btn-lg" :disabled="isProcessing">
+                  <i class="bi bi-play-circle me-2"></i> Generate Report for All
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div x-show="showLoading" class="loading-overlay" x-transition>
+      <div class="loading-content">
+        <div class="spinner-border text-light mb-4" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <h3>Processing Your Request</h3>
+        <p x-text="loadingMessage"></p>
+      </div>
+    </div>
+
+    <!-- Report Section -->
+    <div x-show="showReport" class="report-dashboard">
+      <div class="row">
+        <div class="col-12">
+          <div class="card mb-4">
+            <div class="card-body p-4">
+              <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="bi bi-file-earmark-text me-2"></i> Candidate Evaluation Report</h2>
+                <div>
+                  <button class="btn btn-success me-2" @click="exportToExcel()">
+                    <i class="bi bi-file-earmark-excel me-2"></i> Export to Excel
+                  </button>
+                  <button class="btn btn-outline-secondary" @click="resetDashboard()">
+                    <i class="bi bi-arrow-left me-2"></i> Back
+                  </button>
+                </div>
+              </div>
+
+              <!-- Candidate Info -->
+              <template x-if="reportData">
+                <div>
+                  <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                      <h5 class="section-header mb-3"><i class="bi bi-person-badge me-2"></i> Candidate Information</h5>
+                      <div class="row">
+                        <div class="col-md-6">
+                          <div class="info-card">
+                            <h6>Application Number</h6>
+                            <p x-text="reportData['Application No.']"></p>
+                          </div>
+                        </div>
+                        <div class="col-md-6">
+                          <div class="info-card">
+                            <h6>Name</h6>
+                            <p>
+                              <span x-text="reportData['Name of Candidate']"></span>
+                              <span class="verification-badge" 
+                                    :class="reportData
